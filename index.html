@@ -8,13 +8,18 @@
   body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f4f5f7; color: #1d2330; margin: 0; padding: 16px; }
   .wrap { max-width: 960px; margin: 0 auto; }
   h1 { font-size: 26px; margin: 8px 0 4px; }
-  p.sub { color: #5b6475; margin: 0 0 20px; }
+  p.sub { color: #5b6475; margin: 0 0 16px; }
+  .modus { display: flex; margin-bottom: 18px; }
+  .modus button { flex: 1; margin: 0; border-radius: 0; background: #e3e7ee; color: #1d2330; padding: 12px; font-size: 15px; }
+  .modus button:first-child { border-radius: 8px 0 0 8px; }
+  .modus button:last-child { border-radius: 0 8px 8px 0; }
+  .modus button.aktiv { background: #2b4c7e; color: #fff; font-weight: bold; }
   .grid { display: flex; flex-wrap: wrap; margin: 0 -8px; }
   .card { background: #fff; border-radius: 10px; padding: 16px; margin: 0 8px 16px; flex: 1 1 280px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .card.full { flex-basis: 100%; }
   .card h2 { font-size: 16px; margin: 0 0 12px; color: #2b4c7e; }
   label { display: block; font-size: 13px; color: #5b6475; margin: 10px 0 3px; }
-  input, select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 15px; border: 1px solid #ccd2dc; border-radius: 6px; background: #fff; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 15px; border: 1px solid #ccd2dc; border-radius: 6px; background: #fff; }
   .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef0f3; font-size: 15px; }
   .row:last-child { border-bottom: none; }
   .big { font-size: 19px; font-weight: bold; }
@@ -27,53 +32,67 @@
   td input { padding: 6px; font-size: 14px; }
   button { background: #2b4c7e; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 14px; cursor: pointer; margin-top: 10px; }
   button.del { background: #eee; color: #c0392b; padding: 6px 10px; margin: 0; }
+  .feld3 { flex: 1 1 200px; margin: 0 8px; }
   .hint { font-size: 12px; color: #7a8394; margin-top: 8px; line-height: 1.5; }
+  .versteckt { display: none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Fix &amp; Flip Rechner</h1>
-  <p class="sub">Haus oder Wohnungen kaufen, minimal renovieren, einzeln weiterverkaufen – lohnt sich der Deal?</p>
+  <p class="sub">Kaufen, renovieren, verkaufen – lohnt sich der Deal?</p>
+
+  <div class="modus">
+    <button id="btnEinzel" onclick="setzeModus('einzel')">Einzelne Wohnung</button>
+    <button id="btnMfh" onclick="setzeModus('mfh')">Mehrfamilienhaus aufteilen</button>
+  </div>
 
   <div class="grid">
     <div class="card">
       <h2>1. Kauf</h2>
-      <label>Objekt / Notiz</label><input id="name" type="text" value="Dreifamilienhaus Beispiel">
-      <label>Kaufpreis (€)</label><input id="kaufpreis" type="number" value="434000">
+      <label>Objekt / Notiz</label><input id="name" type="text" value="">
+      <label>Kaufpreis (€)</label><input id="kaufpreis" type="number">
+      <div class="nurEinzel"><label>Wohnfläche (m²)</label><input id="qmEinzel" type="number" value="88"></div>
       <label>Grunderwerbsteuer (%) – NRW 6,5</label><input id="grest" type="number" step="0.1" value="6.5">
       <label>Notar &amp; Grundbuch (%)</label><input id="notar" type="number" step="0.1" value="2">
       <label>Makler beim Kauf (%)</label><input id="maklerKauf" type="number" step="0.01" value="3.57">
     </div>
 
     <div class="card">
-      <h2>2. Renovierung &amp; Aufteilung</h2>
-      <label>Renovierung pro m² (€) – minimal ca. 150–300</label><input id="sanQm" type="number" value="250">
-      <label>Sonstige Fixkosten Sanierung (€)</label><input id="sanFix" type="number" value="0">
+      <h2>2. Renovierung</h2>
+      <label>Renovierung pro m² (€) – minimal ca. 150–300, komplett 500+</label><input id="sanQm" type="number">
+      <label>Sonstige Fixkosten (€) – z. B. Küche, Bad, Heizung</label><input id="sanFix" type="number" value="0">
       <label>Puffer für Unvorhergesehenes (%)</label><input id="puffer" type="number" value="15">
-      <label>Aufteilungskosten (€) – Abgeschlossenheit, Teilungserklärung, Notar</label><input id="aufteilung" type="number" value="5000">
+      <div class="nurMfh"><label>Aufteilungskosten (€) – Abgeschlossenheit, Teilungserklärung, Notar</label><input id="aufteilung" type="number" value="5000"></div>
     </div>
 
     <div class="card">
       <h2>3. Haltezeit &amp; Finanzierung</h2>
-      <label>Haltedauer (Monate)</label><input id="monate" type="number" value="12">
-      <label>Laufende Kosten pro Monat (€)</label><input id="lfd" type="number" value="400">
-      <label>Mieteinnahmen pro Monat, kalt (€)</label><input id="miete" type="number" value="900">
-      <label>Eigenkapital (€)</label><input id="ek" type="number" value="100000">
+      <label>Haltedauer (Monate)</label><input id="monate" type="number">
+      <label>Laufende Kosten pro Monat (€) – Hausgeld, Strom, Versicherung</label><input id="lfd" type="number">
+      <label>Mieteinnahmen pro Monat, kalt (€) – 0 wenn leer</label><input id="miete" type="number">
+      <label>Eigenkapital (€)</label><input id="ek" type="number">
       <label>Kreditzins pro Jahr (%)</label><input id="zins" type="number" step="0.1" value="4.5">
       <label>Bankgebühren (€)</label><input id="bank" type="number" value="500">
     </div>
 
     <div class="card full">
-      <h2>4. Einheiten &amp; Verkauf</h2>
-      <table>
-        <thead><tr><th>Einheit</th><th>m²</th><th>Verkauf €/m²</th><th>Verkaufspreis</th><th></th></tr></thead>
-        <tbody id="einheiten"></tbody>
-      </table>
-      <button onclick="neueEinheit('Wohnung', 60, 2400)">+ Einheit hinzufügen</button>
+      <h2>4. Verkauf</h2>
+      <div class="nurEinzel grid">
+        <div class="feld3"><label>Verkaufspreis pro m² (€)</label><input id="vkQmEinzel" type="number" value="2400"></div>
+        <div class="feld3"><label>Verkaufspreis gesamt</label><div class="row big" style="border:none"><span id="oVkEinzel"></span></div></div>
+      </div>
+      <div class="nurMfh">
+        <table>
+          <thead><tr><th>Einheit</th><th>m²</th><th>Verkauf €/m²</th><th>Verkaufspreis</th><th></th></tr></thead>
+          <tbody id="einheiten"></tbody>
+        </table>
+        <button onclick="neueEinheit('Wohnung', 60, 2400)">+ Einheit hinzufügen</button>
+      </div>
       <div class="grid" style="margin-top:8px">
-        <div style="flex:1 1 200px; margin:0 8px"><label>Makler beim Verkauf (%)</label><input id="maklerVk" type="number" step="0.01" value="3.57"></div>
-        <div style="flex:1 1 200px; margin:0 8px"><label>Steuersatz auf Gewinn (%)</label><input id="steuer" type="number" value="35"></div>
-        <div style="flex:1 1 200px; margin:0 8px"><label>Ziel-Marge (% vom Verkaufserlös)</label><input id="ziel" type="number" value="20"></div>
+        <div class="feld3"><label>Makler beim Verkauf (%)</label><input id="maklerVk" type="number" step="0.01" value="3.57"></div>
+        <div class="feld3"><label>Steuersatz auf Gewinn (%)</label><input id="steuer" type="number" value="35"></div>
+        <div class="feld3"><label>Ziel-Marge (% vom Verkaufserlös)</label><input id="ziel" type="number" value="20"></div>
       </div>
     </div>
   </div>
@@ -85,7 +104,7 @@
       <div class="row"><span>Kaufpreis pro m²</span><span id="oKpQm"></span></div>
       <div class="row"><span>Kaufnebenkosten</span><span id="oNK"></span></div>
       <div class="row"><span>Renovierung inkl. Puffer</span><span id="oSan"></span></div>
-      <div class="row"><span>Aufteilung</span><span id="oAuf"></span></div>
+      <div class="row nurMfh"><span>Aufteilung</span><span id="oAuf"></span></div>
       <div class="row"><span>Laufende Kosten minus Miete</span><span id="oLfd"></span></div>
       <div class="row"><span>Zinsen + Bank</span><span id="oZins"></span></div>
       <div class="row"><span>Verkaufskosten</span><span id="oVkK"></span></div>
@@ -95,7 +114,7 @@
 
     <div class="card">
       <h2>Ergebnis</h2>
-      <div class="row"><span>Verkaufserlös gesamt</span><span id="oVk"></span></div>
+      <div class="row"><span>Verkaufserlös</span><span id="oVk"></span></div>
       <div class="row"><span>Ø Verkaufspreis pro m²</span><span id="oVkQm"></span></div>
       <div class="row"><span>Kreditbetrag</span><span id="oKredit"></span></div>
       <div class="row big"><span>Gewinn vor Steuer</span><span id="oGewinn"></span></div>
@@ -110,12 +129,19 @@
 
   <p class="hint">
     Grobe Überschlagsrechnung, keine Steuer- oder Finanzberatung. Verkäufe innerhalb von 10 Jahren sind bei Privatpersonen steuerpflichtig.
-    Wer mehrere Einheiten in wenigen Jahren verkauft, wird schnell als gewerblicher Grundstückshändler eingestuft (Gewerbesteuer) –
+    Wer mehrere Objekte in wenigen Jahren verkauft, wird schnell als gewerblicher Grundstückshändler eingestuft (Gewerbesteuer) –
     der Steuersatz oben sollte das berücksichtigen. Vermietete Wohnungen verkaufen sich oft günstiger als freie. Im Zweifel Steuerberater fragen.
   </p>
 </div>
 
 <script>
+var modus = 'einzel';
+
+var vorgaben = {
+  einzel: { name: 'Wohnung Beispiel', kaufpreis: 149900, sanQm: 300, monate: 6, lfd: 300, miete: 0, ek: 50000 },
+  mfh:    { name: 'Dreifamilienhaus Beispiel', kaufpreis: 434000, sanQm: 250, monate: 12, lfd: 400, miete: 900, ek: 100000 }
+};
+
 function v(id) { var x = parseFloat(document.getElementById(id).value); return isNaN(x) ? 0 : x; }
 function num(el) { var x = parseFloat(el.value); return isNaN(x) ? 0 : x; }
 function eur(x) { return Math.round(x).toLocaleString('de-DE') + ' €'; }
@@ -123,6 +149,23 @@ function pct(x) { return (Math.round(x * 10) / 10).toLocaleString('de-DE') + ' %
 function set(id, txt, vorzeichen) {
   var el = document.getElementById(id); el.textContent = txt;
   el.className = vorzeichen ? (vorzeichen > 0 ? 'pos' : 'neg') : '';
+}
+function zeige(klasse, sichtbar) {
+  var els = document.querySelectorAll('.' + klasse);
+  for (var i = 0; i < els.length; i++) {
+    if (sichtbar) { els[i].classList.remove('versteckt'); } else { els[i].classList.add('versteckt'); }
+  }
+}
+
+function setzeModus(m) {
+  modus = m;
+  var d = vorgaben[m];
+  for (var k in d) { document.getElementById(k).value = d[k]; }
+  document.getElementById('btnEinzel').className = m === 'einzel' ? 'aktiv' : '';
+  document.getElementById('btnMfh').className = m === 'mfh' ? 'aktiv' : '';
+  zeige('nurEinzel', m === 'einzel');
+  zeige('nurMfh', m === 'mfh');
+  rechne();
 }
 
 function neueEinheit(name, qm, preisQm) {
@@ -141,21 +184,26 @@ function neueEinheit(name, qm, preisQm) {
 }
 
 function rechne() {
-  // Einheiten
-  var rows = document.getElementById('einheiten').getElementsByTagName('tr');
-  var qmGes = 0, vk = 0;
-  for (var i = 0; i < rows.length; i++) {
-    var qm = num(rows[i].querySelector('.eQm'));
-    var preis = qm * num(rows[i].querySelector('.ePreis'));
-    rows[i].querySelector('.eSumme').textContent = eur(preis);
-    qmGes += qm; vk += preis;
+  var qmGes = 0, vk = 0, auf = 0;
+  if (modus === 'einzel') {
+    qmGes = v('qmEinzel');
+    vk = qmGes * v('vkQmEinzel');
+    set('oVkEinzel', eur(vk));
+  } else {
+    var rows = document.getElementById('einheiten').getElementsByTagName('tr');
+    for (var i = 0; i < rows.length; i++) {
+      var qm = num(rows[i].querySelector('.eQm'));
+      var preis = qm * num(rows[i].querySelector('.ePreis'));
+      rows[i].querySelector('.eSumme').textContent = eur(preis);
+      qmGes += qm; vk += preis;
+    }
+    auf = v('aufteilung');
   }
 
   var kp = v('kaufpreis'), monate = v('monate');
   var nkSatz = (v('grest') + v('notar') + v('maklerKauf')) / 100;
   var nk = kp * nkSatz;
   var san = (v('sanQm') * qmGes + v('sanFix')) * (1 + v('puffer') / 100);
-  var auf = v('aufteilung');
   var lfdNetto = (v('lfd') - v('miete')) * monate;
   var bedarf = kp + nk + san + auf;
   var kredit = Math.max(0, bedarf - v('ek'));
@@ -200,6 +248,7 @@ for (var i = 0; i < inputs.length; i++) { inputs[i].addEventListener('input', re
 neueEinheit('EG', 65, 2500);
 neueEinheit('OG', 65, 2500);
 neueEinheit('DG', 64, 2300);
+setzeModus('einzel');
 </script>
 </body>
 </html>
