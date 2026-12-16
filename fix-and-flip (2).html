@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fix-and-Flip-Rechner</title>
+<meta name="claude:search" content="Ein Rechner für Fix-and-Flip-Immobilienprojekte: Kaufpreis, Kaufnebenkosten, Renovierung, Haltekosten, Finanzierung und Verkaufspreis eingeben und sofort Gewinn, Marge, Eigenkapitalrendite und den maximalen Kaufpreis sehen. Mit Ampel, Szenarien von schlecht bis gut, Kostenbalken einer Objektliste zum Speichern und Laden und einer Kopierfunktion als Markdown-Notiz für Obsidian. Grünes Kopfband, weiße Eingabekarten, deutsche Beschriftung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#10201c,#e8efe9);--mut:light-dark(#5a6b66,#9aaba5);--line:light-dark(#dfe6e3,#26312d);--card:light-dark(#f5f8f6,#161e1b);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--amber:#f2b13a;--ok:#2f9e6e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:19px;margin-bottom:12px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--g);color:#fff;padding:26px 0 30px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:8px 0 0;color:var(--lime);max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:end}
+.big{font-family:"Inter Tight",sans-serif;font-size:clamp(40px,8vw,76px);font-weight:700;line-height:1}
+.lbl{font-size:14px;color:var(--lime)}
+.badge{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:99px;font-weight:600;font-size:15px;color:#10201c}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);border-radius:10px;overflow:hidden}
+.kpis div{background:var(--g);padding:12px 14px}
+.kpis b{display:block;font-family:"Inter Tight",sans-serif;font-size:24px}
+.kpis span{font-size:13px;color:var(--lime)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>Fix-and-Flip-Rechner</h1>
+  <p>Kaufen, renovieren, verkaufen: Trag die Zahlen ein und sieh sofort, was am Ende übrig bleibt.</p>
+  <div class="hero">
+   <div>
+    <div class="lbl">Gewinn nach Steuer</div>
+    <div class="big" id="oGewinn">–</div>
+    <span class="badge" id="oAmpel">–</span>
+   </div>
+   <div class="kpis">
+    <div><b id="oMarge">–</b><span>Marge auf Verkaufspreis</span></div>
+    <div><b id="oEkr">–</b><span>Eigenkapitalrendite p. a.</span></div>
+    <div><b id="oMax">–</b><span>Max. Kaufpreis für Zielmarge</span></div>
+    <div><b id="oCash">–</b><span>Eigenes Geld im Projekt</span></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;padding:26px 18px 40px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.f{position:relative;margin-top:4px}
+.f input,.f select{width:100%;min-height:44px;padding:9px 46px 9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.f select{padding-right:12px}
+.f i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:14px;color:var(--mut);pointer-events:none}
+.full{grid-column:1/-1}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--g)}
+.hint{font-size:13px;color:var(--mut);margin:10px 0 0}
+.sample{font-size:13px;color:var(--mut);margin:0 0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+</style>
+<main class="wrap">
+<form id="frm" autocomplete="off">
+ <section class="card">
+  <h2>Objekte</h2>
+  <div><label for="obj">Objekt laden</label><div class="f"><select id="obj"></select></div></div>
+  <div class="btns" style="margin-top:12px"><button type="button" class="btn" id="save">Aktuelles Objekt speichern</button><button type="button" class="btn alt" id="del">Gespeichertes löschen</button></div>
+  <p class="hint" id="objMsg">Gespeichert wird unter dem Namen im Feld „Objekt / Adresse“, nur in diesem Browser.</p>
+ </section>
+ <p class="sample">Werte der vorbereiteten Objekte sind Annahmen, einfach überschreiben.</p>
+
+ <section class="card">
+  <h2>Objekt und Kauf</h2>
+  <div class="grid">
+   <div class="full"><label for="name">Objekt / Adresse</label><div class="f"><input id="name" type="text" value="Beispielwohnung"></div></div>
+   <div><label for="kaufpreis">Kaufpreis</label><div class="f"><input id="kaufpreis" type="number" min="0" step="1000" value="105000"><i>€</i></div></div>
+   <div><label for="flaeche">Wohnfläche</label><div class="f"><input id="flaeche" type="number" min="1" step="0.1" value="68"><i>m²</i></div></div>
+   <div><label for="bl">Bundesland</label><div class="f"><select id="bl"></select></div></div>
+   <div><label for="gest">Grunderwerbsteuer</label><div class="f"><input id="gest" type="number" min="0" step="0.1" value="6.5"><i>%</i></div></div>
+   <div><label for="notar">Notar und Grundbuch</label><div class="f"><input id="notar" type="number" min="0" step="0.1" value="2"><i>%</i></div></div>
+   <div><label for="makler">Maklerprovision Kauf</label><div class="f"><input id="makler" type="number" min="0" step="0.01" value="3.57"><i>%</i></div></div>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>Renovierung und Haltezeit</h2>
+  <div class="grid">
+   <div><label for="reno">Renovierungskosten</label><div class="f"><input id="reno" type="number" min="0" step="500" value="25000"><i>€</i></div></div>
+   <div><label for="puffer">Puffer für Unvorhergesehenes</label><div class="f"><input id="puffer" type="number" min="0" step="1" value="15"><i>%</i></div></div>
+   <div><label for="monate">Projektdauer bis Verkauf</label><div class="f"><input id="monate" type="number" min="1" step="1" value="8"><i>Mon.</i></div></div>
+   <div><label for="hausgeld">Hausgeld / Nebenkosten</label><div class="f"><input id="hausgeld" type="number" min="0" step="10" value="280"><i>€/M.</i></div></div>
+   <div><label for="sonst">Strom, Versicherung, Grundsteuer</label><div class="f"><input id="sonst" type="number" min="0" step="10" value="60"><i>€/M.</i></div></div>
+  </div>
+  <p class="hint">Eigenleistung spart Handwerkerkosten: Trag bei Renovierung nur ein, was du wirklich bezahlst.</p>
+ </section>
+
+ <section class="card">
+  <h2>Finanzierung</h2>
+  <div class="grid">
+   <div><label for="ek">Eigenkapital</label><div class="f"><input id="ek" type="number" min="0" step="1000" value="40000"><i>€</i></div></div>
+   <div><label for="zins">Sollzins</label><div class="f"><input id="zins" type="number" min="0" step="0.05" value="4"><i>%</i></div></div>
+   <div class="full"><label for="kredEin">Einmalige Kreditkosten (Vorfälligkeit, Gebühren)</label><div class="f"><input id="kredEin" type="number" min="0" step="100" value="0"><i>€</i></div></div>
+  </div>
+  <p class="hint">Gerechnet wird mit Zinsen ohne Tilgung über die Projektdauer. Für kurze Flips lohnt ein Kredit mit variablem Zins, sonst droht beim Verkauf eine Vorfälligkeitsentschädigung.</p>
+ </section>
+
+ <section class="card">
+  <h2>Verkauf und Steuer</h2>
+  <div class="grid">
+   <div><label for="vkqm">Verkaufspreis pro m²</label><div class="f"><input id="vkqm" type="number" min="0" step="50" value="2600"><i>€/m²</i></div></div>
+   <div><label for="vkMakler">Maklerkosten Verkauf</label><div class="f"><input id="vkMakler" type="number" min="0" step="0.01" value="0"><i>%</i></div></div>
+   <div><label for="vkSonst">Sonstige Verkaufskosten</label><div class="f"><input id="vkSonst" type="number" min="0" step="100" value="800"><i>€</i></div></div>
+   <div><label for="ziel">Zielmarge</label><div class="f"><input id="ziel" type="number" min="0" step="1" value="15"><i>%</i></div></div>
+   <div><label for="steuer">Persönlicher Steuersatz</label><div class="f"><input id="steuer" type="number" min="0" max="50" step="1" value="30"><i>%</i></div></div>
+   <div><label class="chk" for="frei"><input id="frei" type="checkbox"> Verkauf steuerfrei</label></div>
+  </div>
+  <p class="hint">Privat verkauft innerhalb von 10 Jahren nach Kauf ist der Gewinn einkommensteuerpflichtig. Wer in fünf Jahren mehr als drei Objekte kauft und verkauft, kann als gewerblicher Grundstückshändler gelten, dann kommt Gewerbesteuer dazu. Keine Steuerberatung: im Zweifel Steuerberater fragen.</p>
+ </section>
+
+ <div class="btns"><button type="button" class="btn alt" id="reset">Beispielwerte zurücksetzen</button></div>
+</form>
+
+<style>
+.res h2{margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:15px}
+.bar{height:14px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:4px}
+.row b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.tot{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px}
+.sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc div{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.sc b{display:block;font-family:"Inter Tight",sans-serif;font-size:22px;margin-top:2px}
+.sc small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:4px}
+textarea{width:100%;min-height:150px;margin-top:10px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);display:none}
+#copyMsg{font-size:14px;color:var(--mut);align-self:center}
+@media(min-width:901px){.side{position:sticky;top:16px;align-self:start}}
+</style>
+<aside class="side">
+ <section class="card res">
+  <h2>Wohin das Geld geht</h2>
+  <div id="oRows"></div>
+ </section>
+ <section class="card">
+  <h2>Szenarien</h2>
+  <div class="sc" id="oSc"></div>
+ </section>
+ <section class="card">
+  <h2>Als Obsidian-Notiz</h2>
+  <p class="hint" style="margin-top:0">Kopiert alle Zahlen als Markdown mit Eigenschaften, passend zu deiner Exposé-Vorlage.</p>
+  <div class="btns" style="margin-top:12px"><button type="button" class="btn" id="copy">Markdown kopieren</button><span id="copyMsg"></span></div>
+  <textarea id="md" readonly aria-label="Markdown-Notiz"></textarea>
+ </section>
+</aside>
+</main>
+
+<script>
+{
+const BL=[["Nordrhein-Westfalen",6.5],["Baden-Württemberg",5],["Bayern",3.5],["Berlin",6],["Brandenburg",6.5],["Bremen",5.5],["Hamburg",5.5],["Hessen",6],["Mecklenburg-Vorpommern",6],["Niedersachsen",5],["Rheinland-Pfalz",5],["Saarland",6.5],["Sachsen",5.5],["Sachsen-Anhalt",5],["Schleswig-Holstein",6.5],["Thüringen",5]];
+const $=i=>document.getElementById(i);
+const sel=$('bl');
+sel.innerHTML=BL.map(([n,r],i)=>`<option value="${i}">${n} (${String(r).replace('.',',')} %)</option>`).join('');
+const ids=['name','kaufpreis','flaeche','bl','gest','notar','makler','reno','puffer','monate','hausgeld','sonst','ek','zins','kredEin','vkqm','vkMakler','vkSonst','ziel','steuer','frei'];
+const defs={};ids.forEach(i=>defs[i]=$(i).type==='checkbox'?$(i).checked:$(i).value);
+const KEY='ffrechner1';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)ids.forEach(i=>{if(i in s){$(i).type==='checkbox'?$(i).checked=s[i]:$(i).value=s[i]}})}catch(e){}
+
+const eur=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+const pct=n=>isFinite(n)?new Intl.NumberFormat('de-DE',{maximumFractionDigits:1}).format(n*100)+' %':'–';
+const num=i=>{const v=parseFloat(String($(i).value).replace(',','.'));return isFinite(v)?v:0};
+
+function inp(){return{kp:num('kaufpreis'),qm:Math.max(num('flaeche'),0),gest:num('gest')/100,notar:num('notar')/100,makler:num('makler')/100,reno:num('reno'),puffer:num('puffer')/100,mon:Math.max(num('monate'),1),hg:num('hausgeld'),sonst:num('sonst'),ek:num('ek'),zins:num('zins')/100,kredEin:num('kredEin'),vkqm:num('vkqm'),vkM:num('vkMakler')/100,vkS:num('vkSonst'),ziel:num('ziel')/100,st:num('steuer')/100,frei:$('frei').checked}}
+
+function calc(p){
+ const nk=p.kp*(p.gest+p.notar+p.makler);
+ const reno=p.reno*(1+p.puffer);
+ const inv=p.kp+nk+reno;
+ const kredit=Math.max(0,inv-p.ek);
+ const ekUsed=Math.min(p.ek,inv);
+ const fin=kredit*p.zins*p.mon/12+p.kredEin;
+ const halte=(p.hg+p.sonst)*p.mon;
+ const vk=p.vkqm*p.qm;
+ const vkk=vk*p.vkM+p.vkS;
+ const kosten=inv+halte+fin+vkk;
+ const vor=vk-kosten;
+ const steuer=p.frei?0:Math.max(0,vor)*p.st;
+ const nach=vor-steuer;
+ const cash=ekUsed+halte+fin;
+ return{nk,reno,inv,kredit,fin,halte,vk,vkk,kosten,vor,steuer,nach,cash,marge:vk?vor/vk:NaN,ekr:cash>0?nach/cash*12/p.mon:NaN}
+}
+function maxKp(p){
+ if(!(p.vkqm*p.qm>0))return NaN;
+ let lo=0,hi=p.vkqm*p.qm;
+ const ok=k=>{const r=calc({...p,kp:k});return r.vor>=p.ziel*r.vk};
+ if(!ok(0))return NaN;
+ for(let i=0;i<50;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}
+ return Math.floor(lo/500)*500;
+}
+
+function render(){
+ const p=inp(),r=calc(p);
+ $('oGewinn').textContent=eur(r.nach);
+ $('oMarge').textContent=pct(r.marge);
+ $('oEkr').textContent=pct(r.ekr);
+ const mk=maxKp(p);
+ $('oMax').textContent=isFinite(mk)?eur(mk):'–';
+ $('oCash').textContent=eur(r.cash);
+ const a=$('oAmpel');
+ let t,c;
+ if(r.marge>=p.ziel){t='Lohnt sich: Zielmarge erreicht';c='var(--lime)'}
+ else if(r.marge>=p.ziel/2&&r.vor>0){t='Knapp: unter der Zielmarge';c='var(--amber)'}
+ else{t='Finger weg: zu wenig Gewinn';c='var(--coral)'}
+ a.textContent=t;a.style.background=c;
+
+ const rows=[['Kaufpreis',p.kp,'var(--g)'],['Kaufnebenkosten',r.nk,'#3f7d70'],['Renovierung inkl. Puffer',r.reno,'#6aa392'],['Haltekosten',r.halte,'#94c2b2'],['Finanzierung',r.fin,'#b8d8c9'],['Verkaufskosten',r.vkk,'#cfe3d8'],['Steuer',r.steuer,'var(--amber)'],['Gewinn nach Steuer',r.nach,r.nach>=0?'var(--ok)':'var(--coral)']];
+ const mx=Math.max(r.vk,...rows.map(x=>Math.abs(x[1])),1);
+ $('oRows').innerHTML=rows.map(([n,v,col])=>`<div class="row"><span>${n}</span><div class="bar"><span style="width:${Math.abs(v)/mx*100}%;background:${col}"></span></div><b>${eur(v)}</b></div>`).join('')+`<div class="row tot"><span><strong>Verkaufspreis</strong></span><div class="bar"><span style="width:${r.vk/mx*100}%;background:var(--ink)"></span></div><b>${eur(r.vk)}</b></div>`;
+
+ const sc=[['Schlecht',{...p,vkqm:p.vkqm*.9,reno:p.reno*1.25,mon:p.mon+3},'Verkauf −10 %, Renovierung +25 %, 3 Monate länger'],['Erwartet',p,'Deine Eingaben'],['Gut',{...p,vkqm:p.vkqm*1.05,reno:p.reno*.9,mon:Math.max(1,p.mon-2)},'Verkauf +5 %, Renovierung −10 %, 2 Monate kürzer']];
+ $('oSc').innerHTML=sc.map(([n,q,d])=>{const x=calc(q);return`<div><span>${n}</span><b style="color:${x.nach>=0?'var(--ok)':'var(--coral)'}">${eur(x.nach)}</b><small>Marge ${pct(x.marge)}<br>${d}</small></div>`}).join('');
+
+ const today=new Date(),ds=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+ const nm=$('name').value.replace(/[\n\r]/g,' ');
+ $('md').value=`---
+typ: exposé
+strategie: fix-and-flip
+status: neu
+datum: ${ds}
+adresse: ${nm}
+kaufpreis: ${Math.round(p.kp)}
+wohnflaeche: ${p.qm}
+renovierung: ${Math.round(r.reno)}
+projektdauer_monate: ${p.mon}
+verkaufspreis: ${Math.round(r.vk)}
+gewinn_vor_steuer: ${Math.round(r.vor)}
+gewinn_nach_steuer: ${Math.round(r.nach)}
+marge: ${(r.marge*100).toFixed(1)}
+max_kaufpreis: ${isFinite(mk)?mk:''}
+---
+
+# ${nm}
+
+## Fix-and-Flip-Rechnung
+| Posten | Betrag |
+|---|---|
+| Kaufpreis | ${eur(p.kp)} |
+| Kaufnebenkosten | ${eur(r.nk)} |
+| Renovierung inkl. ${Math.round(p.puffer*100)} % Puffer | ${eur(r.reno)} |
+| Haltekosten (${p.mon} Monate) | ${eur(r.halte)} |
+| Finanzierung | ${eur(r.fin)} |
+| Verkaufskosten | ${eur(r.vkk)} |
+| Verkaufspreis (${eur(p.vkqm)}/m²) | ${eur(r.vk)} |
+| **Gewinn vor Steuer** | **${eur(r.vor)}** |
+| Steuer | ${eur(r.steuer)} |
+| **Gewinn nach Steuer** | **${eur(r.nach)}** |
+
+- Marge auf Verkaufspreis: ${pct(r.marge)}
+- Eigenkapitalrendite p. a.: ${pct(r.ekr)}
+- Max. Kaufpreis für ${Math.round(p.ziel*100)} % Marge: ${isFinite(mk)?eur(mk):'–'}
+- Ampel: ${t}
+
+## Notizen
+-
+`;
+ try{const s={};ids.forEach(i=>s[i]=$(i).type==='checkbox'?$(i).checked:$(i).value);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+}
+
+const base={bl:'0',gest:'6.5',notar:'2',kredEin:'0',vkMakler:'0',ziel:'15',steuer:'30',frei:false};
+const PRE={
+ 'Beispielwohnung':{...defs},
+ 'EFH Schloß Holte – Angebotspreis 339.000 €':{...base,name:'EFH Schloß Holte (ImmoScout 400109229)',kaufpreis:'339000',flaeche:'127',makler:'0',reno:'70000',puffer:'15',monate:'9',hausgeld:'0',sonst:'150',ek:'60000',zins:'4',vkqm:'3465',vkSonst:'1500'},
+ 'EFH Schloß Holte – Wunschpreis 200.000 €':{...base,name:'EFH Schloß Holte, Wunschpreis',kaufpreis:'200000',flaeche:'127',makler:'0',reno:'70000',puffer:'15',monate:'9',hausgeld:'0',sonst:'150',ek:'60000',zins:'4',vkqm:'3465',vkSonst:'1500'}
+};
+const OKEY='ffobjekte1';
+const getSaved=()=>{try{return JSON.parse(localStorage.getItem(OKEY)||'{}')}catch(e){return{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const osel=$('obj');
+function fillObj(cur){
+ const sv=getSaved();
+ osel.innerHTML='<option value="">Objekt wählen …</option><optgroup label="Vorbereitet">'+Object.keys(PRE).map(k=>`<option value="p:${esc(k)}">${esc(k)}</option>`).join('')+'</optgroup>'+(Object.keys(sv).length?'<optgroup label="Von dir gespeichert">'+Object.keys(sv).map(k=>`<option value="s:${esc(k)}">${esc(k)}</option>`).join('')+'</optgroup>':'');
+ osel.value=cur||'';
+}
+fillObj();
+osel.addEventListener('change',()=>{
+ const v=osel.value;if(!v)return;
+ const k=v.slice(2),src=v[0]==='p'?PRE[k]:getSaved()[k];if(!src)return;
+ ids.forEach(i=>{if(i in src){$(i).type==='checkbox'?$(i).checked=src[i]:$(i).value=src[i]}});
+ $('objMsg').textContent='Geladen: '+k;render();
+});
+$('save').addEventListener('click',()=>{
+ const nm=$('name').value.trim()||'Objekt ohne Namen',sv=getSaved(),s={};
+ ids.forEach(i=>s[i]=$(i).type==='checkbox'?$(i).checked:$(i).value);
+ sv[nm]=s;
+ try{localStorage.setItem(OKEY,JSON.stringify(sv));fillObj('s:'+nm);$('objMsg').textContent='Gespeichert: '+nm}
+ catch(e){$('objMsg').textContent='Speichern ist in diesem Browser nicht möglich.'}
+});
+$('del').addEventListener('click',()=>{
+ const v=osel.value;
+ if(!v.startsWith('s:')){$('objMsg').textContent='Wähle oben zuerst ein selbst gespeichertes Objekt.';return}
+ const sv=getSaved();delete sv[v.slice(2)];
+ try{localStorage.setItem(OKEY,JSON.stringify(sv))}catch(e){}
+ fillObj();$('objMsg').textContent='Gelöscht.';
+});
+
+sel.addEventListener('change',()=>{$('gest').value=BL[sel.value][1];render()});
+$('frm').addEventListener('input',render);
+$('frm').addEventListener('change',render);
+$('frm').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{ids.forEach(i=>{$(i).type==='checkbox'?$(i).checked=defs[i]:$(i).value=defs[i]});render()});
+$('copy').addEventListener('click',async()=>{
+ const ta=$('md'),m=$('copyMsg');
+ try{await navigator.clipboard.writeText(ta.value);m.textContent='Kopiert. In Obsidian in eine neue Notiz einfügen.';ta.style.display='none'}
+ catch(e){ta.style.display='block';ta.focus();ta.select();m.textContent='Kopieren ging nicht automatisch: Text unten ist markiert, mit Strg+C bzw. Cmd+C kopieren.'}
+});
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
